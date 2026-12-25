@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/reboot.h>
 
+#include <sys/ioctl.h>
 #include <arpa/inet.h>  // structs
 #include <ifaddrs.h>    // interfaces
 #include <net/if.h>     // interface flags (e.g. IFF_LOOPBACK)
@@ -107,6 +108,21 @@ int get_iface(char *buf) {
   return 0;
 }
 
+int get_mac(int fd, const char *iface, char mac[14]) {
+  struct ifreq ifr;
+
+  strncpy(ifr.ifr_ifrn.ifrn_name, iface, strlen(iface));
+  ifr.ifr_ifrn.ifrn_name[strlen(iface) - 1] = '\0';
+
+  if (ioctl(fd, SIOCGIFHWADDR, &ifr) < 0) {
+    errno = -EIO;
+    return -1;
+  }
+
+  strcpy(mac, ifr.ifr_ifru.ifru_hwaddr.sa_data);
+  return 0;
+}
+
 int main(int argc, char **argv) {
   // if (parse_args(argc, argv) < 0) {
   //   return -1;
@@ -127,10 +143,10 @@ int main(int argc, char **argv) {
   // }
 
   // close(fd);
-  char ip[INET_ADDRSTRLEN];
-  get_iface(ip);
+  char iface[INET_ADDRSTRLEN];
+  get_iface(iface);
 
-  printf("%s\n", ip);
+  printf("%s\n", iface);
 
   return 0;
 }
